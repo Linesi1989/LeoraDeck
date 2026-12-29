@@ -1,0 +1,33 @@
+#!/usr/bin/python3
+"""Send an approval prompt to LeoraDeck (mobile/tablet) and wait for Permitir / Rechazar."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path.home() / ".local/share/leoos"))
+from ui_v6 import leodeck_approvals
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="leodeck-ask", description="Enviar pregunta de aprobación a LeoraDeck móvil")
+    ap.add_argument("title", help="Título breve de la pregunta")
+    ap.add_argument("detail", nargs="?", default="", help="Detalle o comando a aprobar")
+    ap.add_argument("--source", default="antigravity", help="Origen (antigravity, aitana, leoraos)")
+    ap.add_argument("--wait", action="store_true", help="Esperar respuesta del usuario en el móvil")
+    ap.add_argument("--timeout", type=int, default=120, help="Tiempo máximo de espera en segundos")
+    ns = ap.parse_args()
+
+    req = leodeck_approvals.create_deck_prompt(ns.title, ns.detail, source=ns.source, ttl_sec=max(60, ns.timeout))
+    if not ns.wait:
+        print(json.dumps({"ok": True, "prompt": req}, ensure_ascii=False, indent=2))
+        return 0
+    dec = leodeck_approvals.wait_for_prompt_decision(req["id"], timeout_sec=ns.timeout)
+    print(json.dumps(dec, ensure_ascii=False, indent=2))
+    return 0 if dec.get("approved") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

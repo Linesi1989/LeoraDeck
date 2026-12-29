@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Standalone launcher for LeoDeck & Android Mirror Hub."""
+import sys
+from pathlib import Path
+
+for _p in ("/opt/leoos/share/leoos", str(Path.home() / ".local/share/leoos")):
+    if Path(_p).is_dir() and _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from ui_v6.single_instance import ensure_single_instance
+ensure_single_instance("leodeck-hub")
+
+from ui_v6.mobile_bridge_ui import run_hub
+
+tab = 1 if ("--mirror" in sys.argv or "--android" in sys.argv) else 0
+raise SystemExit(run_hub(initial_tab=tab))
